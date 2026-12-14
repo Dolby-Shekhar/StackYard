@@ -59,8 +59,7 @@ The platform addresses core enterprise commerce needs:
 - zod
 
 ### Infrastructure and Deployment
-- Docker
-- Docker Compose
+- Docker (single multi-stage Dockerfile: nginx + Node backend in one container)
 - Nginx
 - MongoMemoryServer for local fallback
 - environment-based configuration
@@ -146,7 +145,7 @@ The app automatically seeds demo users when missing.
 ## Repository structure
 
 ```text
-Dynamic-B2B-Marketplace/
+Stackyard/
 ├── backend/
 │   ├── src/
 │   │   ├── app.ts
@@ -156,7 +155,9 @@ Dynamic-B2B-Marketplace/
 │   │   │   ├── env.ts
 │   │   │   └── seed.ts
 │   │   ├── controllers/
-│   │   │   └── authController.ts
+│   │   │   ├── authController.ts
+│   │   │   ├── marketplaceController.ts
+│   │   │   └── salesController.ts
 │   │   ├── middleware/
 │   │   │   └── auth.ts
 │   │   ├── models/
@@ -169,41 +170,29 @@ Dynamic-B2B-Marketplace/
 │   │   │   ├── Review.ts
 │   │   │   └── User.ts
 │   │   ├── routes/
-│   │   │   ├── auth.routes.ts
-│   │   │   ├── index.ts
-│   │   │   └── marketplace.routes.ts
 │   │   ├── services/
-│   │   │   └── recommendationService.ts
 │   │   ├── types/
-│   │   ├── utils/
-│   │   │   ├── AppError.ts
-│   │   │   ├── cookie.ts
-│   │   │   └── jwt.ts
-│   │   └── ...
+│   │   └── utils/
 │   ├── .env.example
-│   ├── Dockerfile
+│   ├── e2e.mjs
 │   ├── package.json
 │   └── tsconfig.json
 ├── frontend/
 │   ├── src/
-│   │   ├── App.tsx
-│   │   ├── index.css
-│   │   ├── main.tsx
 │   │   ├── components/
 │   │   ├── context/
 │   │   ├── lib/
 │   │   ├── pages/
 │   │   └── types/
-│   ├── Dockerfile
+│   ├── public/
 │   ├── nginx.conf
 │   ├── package.json
 │   ├── vite.config.ts
 │   └── tailwind.config.js
-├── docker-compose.yml
+├── Dockerfile          # single multi-stage image: frontend + backend + nginx
+├── start.sh
 ├── .env.production.example
-├── README.md
-├── LICENSE
-└── package-lock.json
+└── README.md
 ```
 
 ## Local development
@@ -270,17 +259,20 @@ http://localhost:4173
 
 ## Docker deployment
 
-From the project root:
+Build and run the single all-in-one image (nginx serves the frontend and proxies `/api` to the backend in the same container):
 
 ```bash
-docker compose up --build
+docker build -t stackyard .
+docker run -p 80:80 --env-file backend/.env stackyard
 ```
 
-This starts:
+Use a real MongoDB (e.g. Atlas) via `MONGO_URI`; the container has no built-in database.
 
-- MongoDB on port 27017
-- backend API on port 5000
-- frontend on port 80
+### Deploy to Render
+
+1. Create a **Web Service** from the GitHub repo, runtime **Docker**.
+2. Root directory: repo root, Dockerfile path: `Dockerfile`, port: `80`.
+3. Set env vars: `NODE_ENV=production`, `MONGO_URI` (Atlas), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `FRONTEND_URL` (both pointing at the Render URL). See `.env.production.example`.
 
 ## Environment variables
 
@@ -298,15 +290,16 @@ FRONTEND_URL=http://localhost:4173
 
 ### Production template
 
+See [`.env.production.example`](.env.production.example) for the full template. Key values:
+
 ```env
 NODE_ENV=production
 PORT=5000
-MONGO_URI=mongodb://mongodb:27017/b2b_marketplace
+MONGO_URI=<atlas-connection-string>
 JWT_ACCESS_SECRET=replace_with_strong_access_secret
 JWT_REFRESH_SECRET=replace_with_strong_refresh_secret
-CORS_ORIGINS=http://localhost:80,http://frontend
-FRONTEND_URL=http://localhost
-VITE_API_URL=/api
+CORS_ORIGINS=https://your-app.onrender.com
+FRONTEND_URL=https://your-app.onrender.com
 ```
 
 ## API routes
@@ -356,7 +349,7 @@ This project is structured for modern deployment workflows, including:
 
 - local development execution
 - production builds
-- Dockerized deployment
+- single-container Dockerized deployment (nginx + backend)
 - Nginx-based frontend hosting
 - environment-driven configuration
 
@@ -370,13 +363,12 @@ Recommended production additions:
 
 ## Deployment targets
 
-This app can be adapted to:
-
+- Render (Docker web service — current setup)
 - Azure Container Apps
 - Azure App Service
 - Docker hosts
 - Kubernetes clusters
-- Render / Railway / Fly.io / similar PaaS platforms
+- Railway / Fly.io / similar PaaS platforms
 
 ## Roadmap
 
