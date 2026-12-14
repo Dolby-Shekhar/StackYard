@@ -78,16 +78,22 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api', apiRouter);
-const frontendDist = path.join(__dirname, '../../frontend/dist');
-app.use(express.static(frontendDist));
 
-app.use((req, res, next) => {
-  if (req.method !== 'GET' || req.path.startsWith('/api')) {
-    next();
-    return;
-  }
-  res.sendFile(path.join(frontendDist, 'index.html'));
-});
+// In production the SPA build is copied next to the server, so one process can
+// serve the whole app if nginx isn't fronting it (e.g. Render routing to $PORT).
+if (env.nodeEnv === 'production') {
+  const frontendDist = path.join(__dirname, '../public');
+  app.use(express.static(frontendDist));
+
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api') || req.path === '/health') {
+      next();
+      return;
+    }
+    res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+}
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,

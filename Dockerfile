@@ -21,7 +21,8 @@ WORKDIR /server
 COPY --from=backend /app/node_modules ./node_modules
 COPY --from=backend /app/dist ./dist
 COPY --from=frontend /app/dist /usr/share/nginx/html
-COPY frontend/nginx.conf /etc/nginx/http.d/default.conf
+COPY --from=frontend /app/dist ./public
+COPY frontend/nginx.conf /etc/nginx/templates/default.conf.template
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
 EXPOSE 80
