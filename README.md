@@ -5,8 +5,8 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Docker](https://img.shields.io/badge/Docker-single%20image-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
 </div>
 
@@ -399,3 +399,52 @@ The Stackyard with Predictive Recommendation Engines is a secure, enterprise-sty
 ## End-to-end tests
 
 Point the API at a **throwaway** MongoDB replica set, start it, then run `npm run test:e2e` in `backend` (set `API_URL` if it isn’t on port 5000).
+
+## Changelog
+
+### UI/UX overhaul
+
+No new dependencies were added. Rebuild the backend (`cd backend && npm run build`) if you start it with `npm start`, because `dist/` is compiled output.
+
+**Navigation and layout**
+- One shared app shell: sticky navbar (marketplace, orders, dashboard, search, theme toggle, cart with live count, account menu), footer, skip-to-content link, scroll reset on navigation. Previously every page had its own header and no way to move between them consistently.
+- Cart is now a slide-over available on every page (it used to exist only on the marketplace page, and "Add to cart" on a product page threw you back to the catalog).
+- Light and dark themes (follows the system setting, remembered, no flash on load).
+- Proper 404 page, per-page browser tab titles, and sign-in now returns you to the page you were trying to reach.
+
+**Marketplace**
+- Filters were decorative. Now working: search (name, description, category, tags), multi-select categories with counts, price range, in-stock only, and sorting.
+- Filters live in the URL, so back/forward and shared links work. Active filters show as removable chips.
+- Mobile gets a filter sheet; cards are scannable (stock status, rating, price, one-tap add).
+- Loading skeletons, retryable error state, and helpful empty states.
+
+**Product page**
+- Breadcrumbs, quantity selector, line total, stock-aware button, tag links, related products.
+- Reviews: the API existed but the UI never showed them. Now you can read reviews and write one.
+- Removed invented details ("4.7 day avg. cycle", fake vendor IDs).
+
+**Cart and checkout**
+- Quantity stepper, remove, and a total that mirrors the backend (10% tax, flat shipping).
+- Order confirmation inside the drawer, plus a new **Orders** page with expandable line items.
+
+**Dashboard**
+- The numbers were hardcoded for everyone ($1.24M GMV, etc.). Now computed from real data, per role (buyer: orders, spend, open orders, cart; vendor/admin: listings, units, inventory value, low stock).
+- Tabs: Overview and My catalog (vendors) or Sell on the marketplace (buyers, 3-step onboarding).
+- Catalog table with inline edit of price and stock, and a two-step delete confirmation.
+- Recommendation "match" no longer shows values like 16030%.
+
+**Forms and feedback**
+- Server error messages are shown (before, you always saw "Request failed with status code 401").
+- Toasts for success and failure, labelled fields with autocomplete, show/hide password.
+- Accessible by default: visible focus rings, focus-trapped dialogs with Escape to close, labelled controls, reduced-motion support.
+
+**Backend fixes made along the way**
+- **Security:** `POST /auth/register` accepted `role: "admin"` from anyone. It now only allows buyer or vendor.
+- **Security:** any vendor could edit or delete any other vendor’s product, and PATCH accepted arbitrary fields. Now owner/admin only, with a field allow-list.
+- New `PATCH /marketplace/cart/:productId` to set a quantity; add-to-cart now validates quantity and stock.
+- Product slugs get a unique suffix, so two products with the same name no longer fail with a duplicate-key error.
+
+### Known limitations
+
+- The catalog endpoint returns at most 50 products; add pagination before the catalog outgrows that.
+- Recommendations use a fixed profile (Software, $1,500 average order), not the user’s real history.
